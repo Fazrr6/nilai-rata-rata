@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hitung Nilai Rata-Rata — Modern</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#6ee7b7;
+      --accent-2:#7c3aed;
+      --muted:#9aa4b2;
+      --glass: rgba(255,255,255,0.04);
+      --glass-2: rgba(255,255,255,0.02);
+      --success:#10b981;
+      --danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 400px at 10% 10%, rgba(124,58,237,0.12), transparent),
+                  radial-gradient(900px 300px at 90% 90%, rgba(34,197,94,0.06), transparent),
+                  var(--bg);
+      color:#e6eef6;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .container{
+      width:100%;
+      max-width:980px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04);
+      border-radius:14px;
+      padding:22px;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      display:grid;
+      grid-template-columns: 1fr 360px;
+      gap:20px;
+      backdrop-filter: blur(6px) saturate(120%);
+    }
+
+    header.app-header{
+      grid-column:1 / -1;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:6px;
+    }
+    header h1{
+      margin:0;font-size:18px;
+      letter-spacing:0.2px;
+    }
+    header p{margin:0;color:var(--muted);font-size:13px}
+
+    .form {
+      background:linear-gradient(180deg, var(--glass), transparent);
+      padding:18px;
+      border-radius:12px;
+      border:1px solid var(--glass-2);
+    }
+
+    .grid-inputs{
+      display:grid;
+      grid-template-columns:repeat(2, 1fr);
+      gap:12px;
+    }
+
+    .field{
+      position:relative;
+      background:rgba(255,255,255,0.012);
+      border-radius:10px;
+      padding:12px 12px 10px 12px;
+      border:1px solid transparent;
+      transition:all .18s ease;
+    }
+    .field:focus-within{
+      transform:translateY(-3px);
+      box-shadow:0 6px 22px rgba(2,6,23,0.6);
+      border:1px solid rgba(124,58,237,0.22);
+    }
+
+    label{
+      display:block;
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+    input[type="number"]{
+      width:100%;
+      padding:10px;
+      border:0;
+      outline:0;
+      color:inherit;
+      background:transparent;
+      font-size:15px;
+    }
+
+    .small{
+      font-size:12px;color:var(--muted);margin-top:8px;
+    }
+
+    .actions{
+      margin-top:14px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .btn{
+      padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:600;
+      box-shadow:0 6px 18px rgba(2,6,23,0.5);
+    }
+    .btn-primary{ background: linear-gradient(90deg,var(--accent), var(--accent-2)); color:#052017;}
+    .btn-ghost{ background:transparent;border:1px solid rgba(255,255,255,0.04); color:var(--muted) }
+
+    /* Right panel (result + loader) */
+    .panel{
+      padding:18px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.012), transparent);
+      border:1px solid rgba(255,255,255,0.03);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:center;
+      justify-content:center;
+      min-height:300px;
+    }
+
+    .loader-wrap{ display:flex; flex-direction:column; align-items:center; gap:12px; }
+
+    /* Circular progress */
+    .circle{
+      width:150px;height:150px;
+      border-radius:50%;
+      display:grid;place-items:center;
+      background: conic-gradient(var(--accent) 0deg, rgba(255,255,255,0.04) 0deg);
+      box-shadow: inset 0 -10px 30px rgba(0,0,0,0.45), 0 10px 30px rgba(2,6,23,0.6);
+      position:relative;
+      transition:background .4s ease;
+    }
+    .circle .num{
+      font-size:28px;font-weight:700;
+    }
+    .circle .sub{ font-size:12px;color:var(--muted) }
+
+    /* small details */
+    .meta{ font-size:13px;color:var(--muted); text-align:center }
+    .hint{ font-size:12px;color:var(--muted) }
+
+    /* result card */
+    .result-card{
+      width:100%;
+      padding:12px;
+      border-radius:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      border:1px solid rgba(255,255,255,0.03);
+      text-align:center;
+    }
+    .grade{
+      font-size:20px;font-weight:800;margin:6px 0;
+    }
+    .grade.A{ color: #34d399 }
+    .grade.B{ color: #60a5fa }
+    .grade.C{ color: #f59e0b }
+    .grade.D{ color: #fb7185 }
+
+    /* subtle floating animation for the card */
+    .card-anim{
+      transform-origin:center;
+      animation: float 6s ease-in-out infinite;
+    }
+    @keyframes float{
+      0%{ transform: translateY(0) }
+      50%{ transform: translateY(-6px) }
+      100%{ transform: translateY(0) }
+    }
+
+    /* Responsive */
+    @media (max-width:900px){
+      .container{ grid-template-columns: 1fr; padding:16px }
+      .panel{ order: -1 }
+      .grid-inputs{ grid-template-columns: 1fr; }
+    }
+
+    /* tiny pulse when invalid */
+    .invalid{ animation: shake .36s; border:1px solid var(--danger) !important; }
+    @keyframes shake{
+      0%{ transform:translateX(0) }
+      25%{ transform:translateX(-6px) }
+      50%{ transform:translateX(6px) }
+      75%{ transform:translateX(-4px) }
+      100%{ transform:translateX(0) }
+    }
+
+    /* smooth appearing */
+    .fade-in{ animation: appear .4s ease both; }
+    @keyframes appear{ from{opacity:0; transform: translateY(6px)} to{opacity:1; transform:none} }
+  </style>
+</head>
+<body>
+  <div class="container card-anim">
+    <header class="app-header">
+      <div>
+        <h1>Hitung Nilai Rata-Rata — Sekolah</h1>
+        <p>Masukkan nilai tiap mapel (0 - 100). Tekan "Hitung" untuk melihat rata-rata dan grade.</p>
+      </div>
+      <div style="text-align:right">
+        <p style="margin:0;font-weight:700">Mata Pelajaran</p>
+        <p class="hint" style="margin:0">IPA · IPS · B. Inggris · MTK · PAI · BK · PPKN · SBDP · PJOK · Bina · TIK</p>
+      </div>
+    </header>
+
+    <section class="form fade-in">
+      <div class="grid-inputs" id="inputs">
+        <!-- fields will be injected by JS for clarity -->
+      </div>
+
+      <div class="small">Tips: kosongkan mata pelajaran jika tidak diujikan — maka tidak dihitung.</div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="calcBtn">Hitung</button>
+        <button class="btn btn-ghost" id="resetBtn">Reset</button>
+        <div style="flex:1"></div>
+        <div class="hint">Valid: angka 0 - 100</div>
+      </div>
+    </section>
+
+    <aside class="panel fade-in" id="panel">
+      <div class="loader-wrap" id="loaderWrap">
+        <div class="circle" id="circle">
+          <div style="text-align:center">
+            <div class="num" id="percent">--</div>
+            <div class="sub">Rata-rata</div>
+          </div>
+        </div>
+        <div class="meta" id="meta">Tekan <strong>Hitung</strong> untuk memulai</div>
+      </div>
+
+      <div class="result-card" id="resultCard" style="display:none;">
+        <div class="grade" id="gradeLabel">-</div>
+        <div class="meta" id="avgText">Rata-rata: -</div>
+        <div class="small" id="countText">Jumlah mapel dihitung: -</div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // Mapel list (in order)
+    const mapels = [
+      {key:'ipa', label:'IPA'},
+      {key:'ips', label:'IPS'},
+      {key:'bing', label:'Bahasa Inggris'},
+      {key:'mtk', label:'Matematika'},
+      {key:'pai', label:'PAI'},
+      {key:'bk', label:'BK'},
+      {key:'ppkn', label:'PPKn'},
+      {key:'sbdp', label:'SBDP'},
+      {key:'pjok', label:'PJOK'},
+      {key:'bina', label:'Bina (BP/Prak.)'},
+      {key:'tik', label:'TIK'}
+    ];
+
+    const inputsDiv = document.getElementById('inputs');
+
+    // Build input fields
+    for(const m of mapels){
+      const field = document.createElement('div');
+      field.className = 'field';
+      field.innerHTML = `
+        <label for="${m.key}">${m.label}</label>
+        <input id="${m.key}" type="number" inputmode="numeric" min="0" max="100" placeholder="kosongkan jika tidak ada" />
+      `;
+      inputsDiv.appendChild(field);
+    }
+
+    const calcBtn = document.getElementById('calcBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const meta = document.getElementById('meta');
+    const percentEl = document.getElementById('percent');
+    const circle = document.getElementById('circle');
+    const resultCard = document.getElementById('resultCard');
+    const gradeLabel = document.getElementById('gradeLabel');
+    const avgText = document.getElementById('avgText');
+    const countText = document.getElementById('countText');
+
+    function clamp(n, a, b){ return Math.min(b, Math.max(a, n)); }
+
+    function computeAverage(values){
+      // values: array of numbers
+      if(values.length === 0) return null;
+      const sum = values.reduce((s,v)=>s+v,0);
+      return sum / values.length;
+    }
+
+    function gradeFromAvg(avg){
+      // Define grade boundaries (customizable)
+      if(avg >= 85) return {g:'A', desc:'Sangat Baik'};
+      if(avg >= 70) return {g:'B', desc:'Baik'};
+      if(avg >= 55) return {g:'C', desc:'Cukup'};
+      return {g:'D', desc:'Perlu Perbaikan'};
+    }
+
+    function setInvalid(el){
+      el.classList.add('invalid');
+      setTimeout(()=>el.classList.remove('invalid'), 420);
+    }
+
+    function animateCircle(toPercent, duration=900){
+      // toPercent: 0-100
+      const start = performance.now();
+      const initialStyle = getComputedStyle(circle).backgroundImage;
+      const from = parseFloat(percentEl.dataset.current || 0) || 0;
+      const diff = toPercent - from;
+
+      function step(now){
+        const t = clamp((now - start)/duration, 0, 1);
+        const eased = 1 - Math.pow(1 - t, 3); // ease out cubic
+        const cur = from + diff * eased;
+        percentEl.textContent = Math.round(cur);
+        // update conic gradient
+        const degree = cur / 100 * 360;
+        circle.style.background = `conic-gradient(var(--accent) ${degree}deg, rgba(255,255,255,0.04) ${degree}deg)`;
+        percentEl.dataset.current = cur;
+        if(t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    // Click handler
+    calcBtn.addEventListener('click', () => {
+      // read inputs
+      const raw = [];
+      const values = [];
+      let invalidFound = false;
+      mapels.forEach(m => {
+        const el = document.getElementById(m.key);
+        const v = el.value.trim();
+        raw.push({id:m.key, value:v, el});
+        if(v === '') return; // skip empty
+        const num = Number(v);
+        if(Number.isNaN(num) || num < 0 || num > 100){
+          invalidFound = true;
+          setInvalid(el);
+        } else {
+          values.push(num);
+        }
+      });
+
+      if(invalidFound){
+        meta.innerHTML = 'Terdeteksi input tidak valid. Periksa kembali (0 - 100).';
+        return;
+      }
+
+      if(values.length === 0){
+        meta.innerHTML = 'Tidak ada nilai dimasukkan — masukkan minimal satu nilai.';
+        setInvalid(document.getElementById(mapels[0].key));
+        return;
+      }
+
+      // Start "loading" animation — simulate smooth processing
+      resultCard.style.display = 'none';
+      meta.innerHTML = 'Menghitung...';
+      // animate small pulse on button
+      calcBtn.disabled = true;
+
+      // simulate progressive computation with small delays but perform calculation immediately
+      const avg = computeAverage(values);
+      const percent = Math.round(avg * 100) / 100; // two decimals
+
+      // animate circle to the percentage (scale to 0-100)
+      // We'll map 0-100 score to 0-100% directly.
+      animateCircle(percent);
+
+      // show result after animation completes (~1s)
+      setTimeout(() => {
+        const grade = gradeFromAvg(avg);
+        gradeLabel.textContent = `${grade.g} — ${grade.desc}`;
+        gradeLabel.className = 'grade ' + grade.g;
+        avgText.textContent = `Rata-rata: ${percent} / 100`;
+        countText.textContent = `Jumlah mapel dihitung: ${values.length}`;
+        meta.innerHTML = `Selesai dihitung — nilai dirata-rata dari ${values.length} mapel.`;
+        resultCard.style.display = 'block';
+        calcBtn.disabled = false;
+      }, 1000);
+    });
+
+    resetBtn.addEventListener('click', () => {
+      mapels.forEach(m => {
+        const el = document.getElementById(m.key);
+        el.value = '';
+        el.classList.remove('invalid');
+      });
+      percentEl.textContent = '--';
+      percentEl.dataset.current = 0;
+      circle.style.background = `conic-gradient(var(--accent) 0deg, rgba(255,255,255,0.04) 0deg)`;
+      meta.innerHTML = 'Direset. Masukkan nilai dan tekan Hitung.';
+      resultCard.style.display = 'none';
+    });
+
+    // Small UX: press Enter in any input triggers calculate
+    document.getElementById('inputs').addEventListener('keydown', (e) => {
+      if(e.key === 'Enter') {
+        e.preventDefault();
+        calcBtn.click();
+      }
+    });
+
+    // initial
+    percentEl.dataset.current = 0;
+  </script>
+</body>
+</html>
